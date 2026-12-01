@@ -169,7 +169,7 @@ fun ProfileCard(
                     modifier = Modifier.padding(20.dp, 12.dp, 20.dp, 0.dp)
                 )
                 ProfileText(
-                    text = user.username + if (user.discriminator != "0") "#" + user.discriminator else "",
+                    text = user.username.orEmpty() + if (!user.discriminator.isNullOrBlank() && user.discriminator != "0") "#" + user.discriminator else "",
                     style = MaterialTheme.typography.labelSmall,
                     bold = false
                 )
