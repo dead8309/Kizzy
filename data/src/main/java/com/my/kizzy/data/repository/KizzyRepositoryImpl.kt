@@ -59,7 +59,7 @@ class KizzyRepositoryImpl @Inject constructor(
     }
 
     override suspend fun getUser(userid: String): User {
-        return api.getUser(userid).getOrNull()?.body() ?: User()
+        return api.getUser(userid).getOrThrow().body()
     }
 
     override suspend fun getContributors(): List<Contributor> {
