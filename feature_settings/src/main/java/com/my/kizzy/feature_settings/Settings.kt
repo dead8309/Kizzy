@@ -273,7 +273,7 @@ fun ProfileCardSmall(
                                 textAlign = TextAlign.Left
                             ).toSpanStyle()
                         ) {
-                            append((user?.globalName ?: user?.username) + "\r\n")
+                            append((user?.globalName ?: user?.username ?: "") + "\r\n")
                         }
                         withStyle(
                             style = MaterialTheme.typography.titleSmall.copy(
@@ -281,8 +281,8 @@ fun ProfileCardSmall(
                                 textAlign = TextAlign.Left
                             ).toSpanStyle()
                         ) {
-                            append(user?.username)
-                            if (user?.discriminator != "0")
+                            append(user?.username.orEmpty())
+                            if (!user?.discriminator.isNullOrBlank() && user?.discriminator != "0")
                                 append("#${user?.discriminator}")
                         }
                     }
