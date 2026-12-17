@@ -26,7 +26,7 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
-import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
+import com.my.kizzy.data.get_current_data.media.GetMediaSessionMetadata
 import com.my.kizzy.data.get_current_data.media.RichMediaMetadata
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.KizzyRPC
@@ -64,7 +64,7 @@ class ExperimentalRpc : Service() {
     lateinit var kizzyRPC: KizzyRPC
 
     @Inject
-    lateinit var getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll
+    lateinit var getMediaSessionMetadata: GetMediaSessionMetadata
 
     @Inject
     lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
@@ -420,22 +420,26 @@ class ExperimentalRpc : Service() {
         }
 
         scope.coroutineContext.cancelChildren()
-        scope.launch {
-            val richMediaData = getCurrentPlayingMediaAll()
-            isMediaSessionActive = richMediaData.appName != null && currentMediaController != null
+        scope.launch { updateMediaPresence() }
+    }
 
-            if (isMediaSessionActive) {
-                updatePresence(
-                    richMediaInfo = richMediaData,
-                    rawMediaMetadata = currentMediaController?.metadata
-                )
-            } else {
-                if (useAppsRpc) {
-                    startAppDetectionCoroutine()
-                } else {
-                    updatePresence(appInfo = null, richMediaInfo = null, rawMediaMetadata = null)
-                }
-            }
+    private suspend fun updateMediaPresence() {
+        // Use the same allowed session for both the RPC fields and the template metadata.
+        val controller = currentMediaController?.takeIf {
+            it.packageName in enabledExperimentalApps
+        }
+        val metadata = controller?.metadata
+        val richMediaData = if (controller != null && metadata != null) {
+            getMediaSessionMetadata(controller, metadata)
+        } else null
+
+        isMediaSessionActive = richMediaData?.appName != null
+        if (isMediaSessionActive) {
+            updatePresence(richMediaInfo = richMediaData, rawMediaMetadata = metadata)
+        } else if (useAppsRpc) {
+            startAppDetectionCoroutine()
+        } else {
+            updatePresence()
         }
     }
 
@@ -446,26 +450,7 @@ class ExperimentalRpc : Service() {
             scope.coroutineContext.cancelChildren()
             scope.launch {
                 delay(1000)
-                val richMediaData = getCurrentPlayingMediaAll()
-                isMediaSessionActive =
-                    richMediaData.appName != null && currentMediaController != null
-
-                if (isMediaSessionActive) {
-                    updatePresence(
-                        richMediaInfo = richMediaData,
-                        rawMediaMetadata = currentMediaController?.metadata
-                    )
-                } else {
-                    if (useAppsRpc) {
-                        startAppDetectionCoroutine()
-                    } else {
-                        updatePresence(
-                            appInfo = null,
-                            richMediaInfo = null,
-                            rawMediaMetadata = null
-                        )
-                    }
-                }
+                updateMediaPresence()
             }
         }
 
