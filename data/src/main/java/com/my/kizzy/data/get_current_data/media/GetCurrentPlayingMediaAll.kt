@@ -12,11 +12,9 @@
 
 package com.my.kizzy.data.get_current_data.media
 
-import android.app.Service
-import android.content.ComponentName
 import android.content.Context
 import android.media.MediaMetadata
-import android.media.session.MediaSessionManager
+import android.media.session.MediaController
 import android.media.session.PlaybackState
 import com.blankj.utilcode.util.AppUtils
 import com.my.kizzy.data.rpc.Constants.APPLICATION_ID
@@ -27,7 +25,6 @@ import javax.inject.Inject
 
 class GetCurrentPlayingMediaAll @Inject constructor(
     private val metadataResolver: MetadataResolver,
-    private val componentName: ComponentName,
     @ApplicationContext private val context: Context
 ) {
     object Assets {
@@ -45,63 +42,46 @@ class GetCurrentPlayingMediaAll @Inject constructor(
         }
     }
 
-    operator fun invoke(): RichMediaMetadata {
-        val mediaSessionManager =
-            context.getSystemService(Service.MEDIA_SESSION_SERVICE) as MediaSessionManager
-        val sessions = mediaSessionManager.getActiveSessions(componentName)
-        for (mediaController in sessions) {
-            val metadata = mediaController.metadata
-            val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
-            val appName = AppUtils.getAppName(mediaController.packageName)
-            val author = metadata?.let { metadataResolver.getArtistOrAuthor(it) }
-            val album = metadata?.let { metadataResolver.getAlbum(it) }
-            val bitmap = metadata?.let { metadataResolver.getCoverArt(it) }
-            val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
-            val position = mediaController.playbackState?.position
-            val playbackState = mediaController.playbackState?.state
+    operator fun invoke(
+        controller: MediaController,
+        metadata: MediaMetadata
+    ): RichMediaMetadata? {
+        val title = metadata.getString(MediaMetadata.METADATA_KEY_TITLE) ?: return null
+        val packageName = controller.packageName
+        val playback = controller.playbackState
+        val duration = metadata.getLong(MediaMetadata.METADATA_KEY_DURATION)
+        val position = playback?.position
+        val playbackState = playback?.state
 
-            var timestamps: Timestamps? = null
-            duration?.let {
-                if (it != 0L && playbackState == PlaybackState.STATE_PLAYING) timestamps = Timestamps(
-                    end = System.currentTimeMillis() + duration - (position ?: 0L),
-                    start = System.currentTimeMillis() - (position ?: 0L)
-                )
-            }
+        val timestamps = if (duration != 0L && playbackState == PlaybackState.STATE_PLAYING) {
+            val start = System.currentTimeMillis() - (position ?: 0L)
+            Timestamps(start = start, end = start + duration)
+        } else null
 
-            if (title != null) {
-                val appIcon = RpcImage.ApplicationIcon(
-                    mediaController.packageName, context
-                )
-
-                var coverArt: RpcImage? = null
-                if (bitmap != null) {
-                    coverArt = RpcImage.BitmapImage(
-                        context = context,
-                        bitmap = bitmap,
-                        packageName = mediaController.packageName,
-                        title = "${metadata.let { metadataResolver.getAlbumArtists(it) }}|${metadata.let { metadataResolver.getAlbum(it) }?: "unknown"}|${title}"
-                    )
-                }
-
-                val playbackStateIcon = getPlaybackStateIcon(playbackState ?: PlaybackState.STATE_PAUSED)
-
-                return RichMediaMetadata(
-                    appName = appName,
-                    packageName = mediaController.packageName,
-                    title = title,
-                    artist = author,
-                    album = album,
-                    coverArt = coverArt,
-                    appIcon = appIcon,
-                    playbackStateIcon = playbackStateIcon,
-                    playbackState = playbackState,
-                    duration = duration,
-                    position = position,
-                    timestamps = timestamps
-                )
-            }
+        val album = metadataResolver.getAlbum(metadata)
+        val coverArt = metadataResolver.getCoverArt(metadata)?.let { bitmap ->
+            RpcImage.BitmapImage(
+                context = context,
+                bitmap = bitmap,
+                packageName = packageName,
+                title = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
+            )
         }
-        return RichMediaMetadata()
+
+        return RichMediaMetadata(
+            appName = AppUtils.getAppName(packageName),
+            packageName = packageName,
+            title = title,
+            artist = metadataResolver.getArtistOrAuthor(metadata),
+            album = album,
+            coverArt = coverArt,
+            appIcon = RpcImage.ApplicationIcon(packageName, context),
+            playbackStateIcon = getPlaybackStateIcon(playbackState ?: PlaybackState.STATE_PAUSED),
+            playbackState = playbackState,
+            duration = duration,
+            position = position,
+            timestamps = timestamps
+        )
     }
 }
 
@@ -119,4 +99,3 @@ data class RichMediaMetadata(
     val position: Long? = null,
     val timestamps: Timestamps? = null,
 )
-

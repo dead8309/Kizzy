@@ -420,22 +420,26 @@ class ExperimentalRpc : Service() {
         }
 
         scope.coroutineContext.cancelChildren()
-        scope.launch {
-            val richMediaData = getCurrentPlayingMediaAll()
-            isMediaSessionActive = richMediaData.appName != null && currentMediaController != null
+        scope.launch { updateMediaPresence() }
+    }
 
-            if (isMediaSessionActive) {
-                updatePresence(
-                    richMediaInfo = richMediaData,
-                    rawMediaMetadata = currentMediaController?.metadata
-                )
-            } else {
-                if (useAppsRpc) {
-                    startAppDetectionCoroutine()
-                } else {
-                    updatePresence(appInfo = null, richMediaInfo = null, rawMediaMetadata = null)
-                }
-            }
+    private suspend fun updateMediaPresence() {
+        // Use the same allowed session for both the RPC fields and the template metadata.
+        val controller = currentMediaController?.takeIf {
+            it.packageName in enabledExperimentalApps
+        }
+        val metadata = controller?.metadata
+        val richMediaData = if (controller != null && metadata != null) {
+            getCurrentPlayingMediaAll(controller, metadata)
+        } else null
+
+        isMediaSessionActive = richMediaData?.appName != null
+        if (isMediaSessionActive) {
+            updatePresence(richMediaInfo = richMediaData, rawMediaMetadata = metadata)
+        } else if (useAppsRpc) {
+            startAppDetectionCoroutine()
+        } else {
+            updatePresence()
         }
     }
 
@@ -446,26 +450,7 @@ class ExperimentalRpc : Service() {
             scope.coroutineContext.cancelChildren()
             scope.launch {
                 delay(1000)
-                val richMediaData = getCurrentPlayingMediaAll()
-                isMediaSessionActive =
-                    richMediaData.appName != null && currentMediaController != null
-
-                if (isMediaSessionActive) {
-                    updatePresence(
-                        richMediaInfo = richMediaData,
-                        rawMediaMetadata = currentMediaController?.metadata
-                    )
-                } else {
-                    if (useAppsRpc) {
-                        startAppDetectionCoroutine()
-                    } else {
-                        updatePresence(
-                            appInfo = null,
-                            richMediaInfo = null,
-                            rawMediaMetadata = null
-                        )
-                    }
-                }
+                updateMediaPresence()
             }
         }
 
