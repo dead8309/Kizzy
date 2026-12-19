@@ -2,7 +2,7 @@
  *
  *  ******************************************************************
  *  *  * Copyright (C) 2022
- *  *  * GetMediaSessionMetadata.kt is part of Kizzy
+ *  *  * GetCurrentPlayingMediaAll.kt is part of Kizzy
  *  *  *  and can not be copied and/or distributed without the express
  *  *  * permission of yzziK(Vaibhav)
  *  *  *****************************************************************
@@ -23,7 +23,7 @@ import com.my.kizzy.data.rpc.Timestamps
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-class GetMediaSessionMetadata @Inject constructor(
+class GetCurrentPlayingMediaAll @Inject constructor(
     private val metadataResolver: MetadataResolver,
     @ApplicationContext private val context: Context
 ) {

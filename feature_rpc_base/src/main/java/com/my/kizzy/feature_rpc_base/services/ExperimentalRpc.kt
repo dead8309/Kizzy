@@ -26,7 +26,7 @@ import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
-import com.my.kizzy.data.get_current_data.media.GetMediaSessionMetadata
+import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.my.kizzy.data.get_current_data.media.RichMediaMetadata
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.KizzyRPC
@@ -64,7 +64,7 @@ class ExperimentalRpc : Service() {
     lateinit var kizzyRPC: KizzyRPC
 
     @Inject
-    lateinit var getMediaSessionMetadata: GetMediaSessionMetadata
+    lateinit var getCurrentPlayingMediaAll: GetCurrentPlayingMediaAll
 
     @Inject
     lateinit var getCurrentlyRunningApp: GetCurrentlyRunningApp
@@ -430,7 +430,7 @@ class ExperimentalRpc : Service() {
         }
         val metadata = controller?.metadata
         val richMediaData = if (controller != null && metadata != null) {
-            getMediaSessionMetadata(controller, metadata)
+            getCurrentPlayingMediaAll(controller, metadata)
         } else null
 
         isMediaSessionActive = richMediaData?.appName != null
