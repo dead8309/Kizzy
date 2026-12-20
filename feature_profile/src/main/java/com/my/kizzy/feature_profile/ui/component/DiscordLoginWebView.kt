@@ -23,7 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.viewinterop.AndroidView
 
 const val JS_SNIPPET =
-    "javascript:(function()%7Bvar%20i%3Ddocument.createElement('iframe')%3Bdocument.body.appendChild(i)%3Balert(i.contentWindow.localStorage.token.slice(1,-1))%7D)()"
+    "javascript:(function()%7Bvar%20i%3Ddocument.createElement('iframe')%3Bdocument.body.appendChild(i)%3Balert(i.contentWindow.localStorage.getItem('token'))%7D)()"
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
@@ -71,7 +71,10 @@ internal fun DiscordLoginWebView(
                     message: String,
                     result: JsResult,
                 ): Boolean {
-                    onLoginCompleted(message)
+                    // The alerted value may still carry the JSON quotes,
+                    // strip them if present instead of assuming they exist.
+                    val token = message.trim().removeSurrounding("\"")
+                    onLoginCompleted(token)
                     visibility = View.GONE
                     return true
                 }
