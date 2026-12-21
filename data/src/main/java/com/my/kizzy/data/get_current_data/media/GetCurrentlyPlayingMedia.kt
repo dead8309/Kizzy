@@ -81,12 +81,22 @@ class GetCurrentPlayingMedia @Inject constructor(
             if (hideWhenIdle && title != null && duration != null &&
                 playback?.state == PlaybackState.STATE_PLAYING
             ) {
-                val delayMs = mediaPlaybackEndDelay(
-                    duration, playback.position, playback.playbackSpeed,
-                    playback.lastPositionUpdateTime, SystemClock.elapsedRealtime()
-                )
-                if (delayMs == 0L) continue
-                if (delayMs != null) onTrackEndCheck(delayMs)
+                when (
+                    val delayMs = mediaPlaybackEndDelay(
+                        durationMs=duration,
+                        positionMs=playback.position,
+                        speed=playback.playbackSpeed,
+                        updatedAtMs=playback.lastPositionUpdateTime,
+                        nowMs=SystemClock.elapsedRealtime()
+                    )
+                ) {
+                    // NOTE: no timeline
+                    null -> Unit
+                    // NOTE: SKIP expired track
+                    0L -> continue
+                    // NOTE: schedule recheck
+                    else -> onTrackEndCheck(delayMs)
+                }
             }
 
             val appName = AppUtils.getAppName(mediaController.packageName)
