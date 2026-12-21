@@ -18,6 +18,7 @@ import android.content.Context
 import android.media.MediaMetadata
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.SystemClock
 import com.blankj.utilcode.util.AppUtils
 import com.my.kizzy.data.rpc.CommonRpc
 import com.my.kizzy.data.rpc.Constants.APPLICATION_ID
@@ -47,7 +48,7 @@ class GetCurrentPlayingMedia @Inject constructor(
         }
     }
 
-    operator fun invoke(): CommonRpc {
+    operator fun invoke(onTrackEndCheck: (delayMs: Long) -> Unit = {}): CommonRpc {
         var largeIcon: RpcImage? = null
         var smallIcon: RpcImage? = null
         var smallText: String? = null
@@ -61,11 +62,13 @@ class GetCurrentPlayingMedia @Inject constructor(
                 continue
             }
 
+            val playback = mediaController.playbackState
+            val hideWhenIdle = Prefs[Prefs.MEDIA_RPC_HIDE_ON_PAUSE, false]
             if (
-                Prefs[Prefs.MEDIA_RPC_HIDE_ON_PAUSE, false] &&
+                hideWhenIdle &&
                 (
-                    mediaController.playbackState?.state == PlaybackState.STATE_PAUSED ||
-                    mediaController.playbackState?.state == PlaybackState.STATE_STOPPED
+                    playback?.state == PlaybackState.STATE_PAUSED ||
+                    playback?.state == PlaybackState.STATE_STOPPED
                 )
             ) {
                 continue
@@ -73,6 +76,18 @@ class GetCurrentPlayingMedia @Inject constructor(
 
             val metadata = mediaController.metadata
             val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
+            if (hideWhenIdle && title != null && duration != null &&
+                playback?.state == PlaybackState.STATE_PLAYING
+            ) {
+                val delayMs = mediaPlaybackEndDelay(
+                    duration, playback.position, playback.playbackSpeed,
+                    playback.lastPositionUpdateTime, SystemClock.elapsedRealtime()
+                )
+                if (delayMs == 0L) continue
+                if (delayMs != null) onTrackEndCheck(delayMs)
+            }
+
             val appName = AppUtils.getAppName(mediaController.packageName)
             val author =
                 if (Prefs[Prefs.MEDIA_RPC_ARTIST_NAME, false])
@@ -83,7 +98,6 @@ class GetCurrentPlayingMedia @Inject constructor(
                 metadata?.let { metadataResolver.getAlbum(it) }
                 else null
             val bitmap = metadata?.let { metadataResolver.getCoverArt(it) }
-            val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION)
             duration?.let {
                 if (it != 0L && mediaController.playbackState?.state == PlaybackState.STATE_PLAYING) timestamps = Timestamps(
                     end = System.currentTimeMillis() + duration - (mediaController.playbackState?.position ?: 0L),
