@@ -67,6 +67,7 @@ class MediaRpcService : Service() {
     private lateinit var mediaSessionManager: MediaSessionManager
 
     private var currentMediaController: MediaController? = null
+    private var trackEndCheck: Job? = null
 
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
@@ -107,9 +108,20 @@ class MediaRpcService : Service() {
         activeSessionsListener(mediaSessionManager.getActiveSessions(ComponentName(this, NotificationListener::class.java)), false)
     }
 
-    suspend private fun updatePresence() {
+    private suspend fun updatePresence() {
+        trackEndCheck?.cancel()
+        trackEndCheck = null
+
         val enableTimestamps = Prefs[MEDIA_RPC_ENABLE_TIMESTAMPS, false]
-        val playingMedia = getCurrentPlayingMedia()
+        val playingMedia = getCurrentPlayingMedia { delayMs ->
+            // Some players leave their session marked PLAYING without reporting track end.
+            // Re-read the session after the track is due to finish instead of clearing blindly.
+            trackEndCheck = scope.launch {
+                delay(delayMs)
+                trackEndCheck = null
+                updatePresence()
+            }
+        }
 
         notificationManager.notify(
             Constants.NOTIFICATION_ID,
@@ -132,6 +144,7 @@ class MediaRpcService : Service() {
                 if (playingMedia.name.isBlank()) {
                     logger.d("MediaRPC", "Updating RPC with empty data, stopping RPC")
                     kizzyRPC.closeRPC()
+                    return
                 }
                 kizzyRPC.updateRPC(playingMedia, enableTimestamps)
             }
