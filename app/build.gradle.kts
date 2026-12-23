@@ -19,8 +19,18 @@ android {
             useSupportLibrary = true
         }
     }
+    // Public test key, exclusively for repeatable debug builds. Never use for releases.
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             isShrinkResources = true
             isMinifyEnabled = true
         }
