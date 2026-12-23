@@ -56,15 +56,7 @@ class GetCurrentPlayingMediaAll @Inject constructor(
         val timestamps = playbackTimestamps(playback, duration)
 
         val album = metadataResolver.getAlbum(metadata)
-        val coverArt = metadataResolver.getCoverArtUrl(metadata)?.let { RpcImage.ExternalImage(it) }
-            ?: metadataResolver.getCoverArt(metadata)?.let { bitmap ->
-            RpcImage.BitmapImage(
-                context = context,
-                bitmap = bitmap,
-                packageName = packageName,
-                title = "${metadataResolver.getAlbumArtists(metadata)}|${album ?: "unknown"}|$title"
-            )
-        }
+        val coverArt = metadataResolver.getCoverImage(metadata, packageName, title)
 
         return RichMediaMetadata(
             appName = AppUtils.getAppName(packageName),

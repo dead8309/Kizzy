@@ -108,24 +108,19 @@ class GetCurrentPlayingMedia @Inject constructor(
                 if (Prefs[Prefs.MEDIA_RPC_ALBUM_NAME, false])
                 metadata?.let { metadataResolver.getAlbum(it) }
                 else null
-            val bitmap = metadata?.let { metadataResolver.getCoverArt(it) }
-            val coverArtUrl = metadata?.let { metadataResolver.getCoverArtUrl(it) }
             timestamps = duration?.let { playbackTimestamps(playback, it) }
             if (title != null) {
+                val coverArt = metadata?.let {
+                    metadataResolver.getCoverImage(it, mediaController.packageName, title)
+                }
                 largeIcon =
                     if (Prefs[Prefs.MEDIA_RPC_APP_ICON, false]) RpcImage.ApplicationIcon(
                         mediaController.packageName, context
                     ) else null
-                if (bitmap != null || coverArtUrl != null) {
+                if (coverArt != null) {
                     smallIcon = largeIcon
                     smallText = appName
-                    largeIcon = coverArtUrl?.let { RpcImage.ExternalImage(it) } ?: RpcImage.BitmapImage(
-                        context = context,
-                        bitmap = bitmap,
-                        packageName = mediaController.packageName,
-                        // <Main artist>|<Album>|<Title>
-                        title = "${metadata.let { metadataResolver.getAlbumArtists(it) }}|${metadata.let { metadataResolver.getAlbum(it) }?: "unknown"}|${title}"
-                    )
+                    largeIcon = coverArt
                 }
 
                 if (Prefs[Prefs.MEDIA_RPC_SHOW_PLAYBACK_STATE, false]) {

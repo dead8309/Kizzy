@@ -20,6 +20,7 @@ import com.my.kizzy.preference.Prefs
 import com.my.kizzy.data.utils.getAppInfo
 import com.my.kizzy.data.utils.toBitmap
 import com.my.kizzy.data.utils.toFile
+import com.my.kizzy.data.utils.toSdkImageUrl
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -36,6 +37,16 @@ private fun String.isUsableCachedImage(): Boolean {
 
 sealed class RpcImage {
     abstract suspend fun resolveImage(repository: KizzyRepository): String?
+
+    class FallbackImage(val candidates: List<RpcImage>) : RpcImage() {
+        override suspend fun resolveImage(repository: KizzyRepository): String? {
+            for (candidate in candidates) {
+                val result = candidate.resolveImage(repository) ?: continue
+                if (result.toSdkImageUrl().length in 1..300) return result
+            }
+            return null
+        }
+    }
 
     class DiscordImage(val image: String) : RpcImage() {
         override suspend fun resolveImage(repository: KizzyRepository): String {

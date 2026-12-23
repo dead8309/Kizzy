@@ -33,11 +33,13 @@ internal suspend fun Notification.Builder.setLargeIcon(
         return@suspendCancellableCoroutine
     }
 
-    val data = when (rpcImage) {
-        is RpcImage.ApplicationIcon -> context.getAppInfo(rpcImage.packageName).toBitmap(context)
-        is RpcImage.BitmapImage -> rpcImage.bitmap
-        is RpcImage.DiscordImage -> "https://cdn.discordapp.com/${rpcImage.image}"
-        is RpcImage.ExternalImage -> rpcImage.image
+    val image = if (rpcImage is RpcImage.FallbackImage) rpcImage.candidates.firstOrNull() else rpcImage
+    val data = when (image) {
+        is RpcImage.ApplicationIcon -> context.getAppInfo(image.packageName).toBitmap(context)
+        is RpcImage.BitmapImage -> image.bitmap
+        is RpcImage.DiscordImage -> "https://cdn.discordapp.com/${image.image}"
+        is RpcImage.ExternalImage -> image.image
+        else -> null
     }
 
     val imageLoader = coil.ImageLoader(context)

@@ -12,11 +12,22 @@
 
 package com.my.kizzy.data.get_current_data.media
 
+import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.media.MediaMetadata
+import android.net.Uri
+import com.my.kizzy.data.rpc.RpcImage
+import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 
-class MetadataResolver @Inject constructor() {
+class MetadataResolver @Inject constructor(@ApplicationContext private val context: Context) {
+    private val artUriKeys = listOf(
+        MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
+        MediaMetadata.METADATA_KEY_ART_URI,
+        MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI
+    )
+
     fun getCoverArtUrl(metadata: MediaMetadata): String? = listOf(
         MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
         MediaMetadata.METADATA_KEY_ART_URI,
@@ -25,10 +36,40 @@ class MetadataResolver @Inject constructor() {
         .firstOrNull { it.startsWith("https://", ignoreCase = true) }
 
     fun getCoverArt(metadata: MediaMetadata): Bitmap? {
-        return if (metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) != null) metadata.getBitmap(
-            MediaMetadata.METADATA_KEY_ALBUM_ART
+        val bitmap = listOf(
+            MediaMetadata.METADATA_KEY_ALBUM_ART,
+            MediaMetadata.METADATA_KEY_ART,
+            MediaMetadata.METADATA_KEY_DISPLAY_ICON
+        ).firstNotNullOfOrNull { metadata.getBitmap(it) }
+        if (bitmap != null) return bitmap
+
+        return artUriKeys.asSequence().mapNotNull { metadata.getString(it) }
+            .mapNotNull { value ->
+                val uri = Uri.parse(value)
+                if (uri.scheme != "content" && uri.scheme != "android.resource") return@mapNotNull null
+                runCatching {
+                    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+                }.getOrNull()
+            }.firstOrNull()
+    }
+
+    fun getCoverImage(metadata: MediaMetadata, packageName: String, title: String): RpcImage? {
+        val bitmap = getCoverArt(metadata)
+        val url = getCoverArtUrl(metadata)
+        val candidates = listOfNotNull(
+            bitmap?.let {
+                RpcImage.BitmapImage(
+                    context, it, packageName,
+                    "${getAlbumArtists(metadata)}|${getAlbum(metadata) ?: "unknown"}|$title"
+                )
+            },
+            url?.let { RpcImage.ExternalImage(it) }
         )
-        else metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+        return when (candidates.size) {
+            0 -> null
+            1 -> candidates.first()
+            else -> RpcImage.FallbackImage(candidates)
+        }
     }
 
     fun getArtistOrAuthor(metadata: MediaMetadata): String? {
