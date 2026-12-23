@@ -13,6 +13,7 @@ android {
         applicationId = "com.my.kizzy"
         versionCode = libs.versions.version.code.get().toInt()
         versionName = libs.versions.version.name.get()
+        proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
             useSupportLibrary = true
