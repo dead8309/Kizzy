@@ -100,10 +100,8 @@ object Prefs {
 
     fun getUser(): User? {
         val userJson = get(USER_DATA, "")
-        return when {
-            userJson.isNotEmpty() -> Json.decodeFromString(userJson)
-            else -> null
-        }
+        if (userJson.isEmpty()) return null
+        return runCatching { Json.decodeFromString<User>(userJson) }.getOrNull()
     }
 
     fun getSavedLatestRelease(): Release? {
@@ -116,6 +114,26 @@ object Prefs {
 
     fun saveLatestRelease(release: Release) {
         set(LATEST_RELEASE, Json.encodeToString(release))
+    }
+
+    fun hasDiscordSession(): Boolean {
+        return get(SDK_REFRESH_TOKEN, "").isNotEmpty() || get(SDK_ACCESS_TOKEN, "").isNotEmpty()
+    }
+
+    fun clearAccountSession() {
+        remove(TOKEN)
+        remove(USER_DATA)
+        remove(USER_ID)
+        remove(USER_BIO)
+        remove(USER_NITRO)
+        remove(OAUTH_CODE_VERIFIER)
+        remove(OAUTH_STATE)
+        remove(OAUTH_SCOPES)
+        remove(OAUTH_REDIRECT_URI)
+        remove(SDK_ACCESS_TOKEN)
+        remove(SDK_REFRESH_TOKEN)
+        remove(SDK_TOKEN_EXPIRES_AT)
+        remove(SDK_LINKED_AVATAR_URL)
     }
 
     fun checkAndAutoDeleteSavedImages() {
@@ -138,6 +156,15 @@ object Prefs {
     const val USER_ID = "user-id"
     const val USER_BIO = "user-bio"
     const val USER_NITRO = "user-nitro"
+    const val OAUTH_CODE_VERIFIER = "oauth-code-verifier"
+    const val OAUTH_STATE = "oauth-state"
+    const val OAUTH_SCOPES = "oauth-scopes"
+    const val OAUTH_REDIRECT_URI = "oauth-redirect-uri"
+    const val SDK_ACCESS_TOKEN = "sdk-access-token"
+    const val SDK_REFRESH_TOKEN = "sdk-refresh-token"
+    const val SDK_TOKEN_EXPIRES_AT = "sdk-token-expires-at"
+    const val SDK_LINKED_AVATAR_URL = "sdk-linked-avatar-url"
+    const val SDK_CLIENT_ID = "sdk-client-id"
     const val LAST_RUN_CONSOLE_RPC = "last_run_console_rpc"
     const val LAST_RUN_CUSTOM_RPC = "last_run_custom_rpc"
     const val LANGUAGE = "language"

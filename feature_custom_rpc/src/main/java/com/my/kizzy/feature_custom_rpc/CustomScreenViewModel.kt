@@ -56,7 +56,7 @@ class CustomScreenViewModel @Inject constructor(
     private suspend fun uploadImage(file: File, result: (String) -> Unit) {
         uploadGalleryImageUseCase(file)?.let {
             withContext(Dispatchers.Main) {
-                result(it.drop(3))
+                result(it.trim().removePrefix("mp:"))
             }
         }
     }

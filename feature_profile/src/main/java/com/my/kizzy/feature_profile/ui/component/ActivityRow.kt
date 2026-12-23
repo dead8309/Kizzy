@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import com.my.kizzy.data.utils.toSdkImageUrl
 import com.my.kizzy.domain.model.rpc.RpcConfig
 import com.my.kizzy.resources.R
 import com.my.kizzy.ui.theme.DISCORD_BLURPLE
@@ -105,13 +106,12 @@ fun ActivityRow(
                 contentAlignment = Alignment.Center
             ) {
                 AsyncImage(
-                    model = if (isAsset(rpcConfig?.largeImg)) "https://media.discordapp.net/${rpcConfig?.largeImg}" else
-                        rpcConfig?.largeImg,
+                    model = rpcConfig?.largeImg?.toSdkImageUrl()?.takeIf { it.isNotBlank() },
                     error = painterResource(id = R.drawable.editing_rpc_pencil),
                     placeholder = painterResource(R.drawable.editing_rpc_pencil),
                     contentDescription = null,
                     contentScale = ContentScale.FillHeight,
-                    modifier = if (!rpcConfig?.largeImg.isNullOrEmpty())
+                    modifier = if (!rpcConfig?.largeImg.isNullOrBlank())
                         Modifier
                             .size(70.dp)
                             .clip(RoundedCornerShape(6.dp))
@@ -120,13 +120,9 @@ fun ActivityRow(
                             .size(48.dp)
                             .background(DISCORD_BLURPLE, RoundedCornerShape(6.dp))
                 )
-                if (!rpcConfig?.smallImg.isNullOrEmpty()) {
+                if (!rpcConfig?.smallImg.isNullOrBlank()) {
                     AsyncImage(
-                        model =
-                        if (isAsset(rpcConfig?.smallImg))
-                            "https://media.discordapp.net/${rpcConfig?.smallImg}"
-                        else
-                            rpcConfig?.smallImg,
+                        model = rpcConfig?.smallImg?.toSdkImageUrl()?.takeIf { it.isNotBlank() },
                         error = painterResource(id = R.drawable.ic_rpc_placeholder),
                         placeholder = painterResource(R.drawable.ic_rpc_placeholder),
                         contentDescription = null,
@@ -283,10 +279,6 @@ fun ActivityRow(
                 .height(1.5.dp)
         )
     }
-}
-
-private fun isAsset(url: String?): Boolean {
-    return url?.startsWith("attachments") == true || url?.startsWith("external") == true
 }
 
 private fun getFormatFromMs(ms: Long): String {

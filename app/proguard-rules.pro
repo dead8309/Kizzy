@@ -13,8 +13,15 @@
 # Keep Data data classes
 -keep class com.my.kizzy.data.remote.** { <fields>; }
 
-# Keep Gateway data classes
--keep class kizzy.gateway.entities.** { <fields>; }
+# Keep Discord Social SDK bridge, JNI methods, and replacement initializer
+-keep class com.my.kizzy.data.discord.** { *; }
+-keep class com.discord.socialsdk.DiscordSocialSdkInit { *; }
+-keepclasseswithmembernames,includedescriptorclasses class com.my.kizzy.data.discord.** {
+    native <methods>;
+}
+-keepclasseswithmembernames,includedescriptorclasses class com.discord.** {
+    native <methods>;
+}
 
 # slf4j error during build
 -dontwarn org.slf4j.impl.StaticLoggerBinder

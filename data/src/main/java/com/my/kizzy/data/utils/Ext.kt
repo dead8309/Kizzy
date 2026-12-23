@@ -29,7 +29,6 @@ import com.blankj.utilcode.util.AppUtils
 import com.blankj.utilcode.util.FileIOUtils
 import com.blankj.utilcode.util.FileUtils
 import com.my.kizzy.data.remote.ApiResponse
-import com.my.kizzy.data.remote.ExternalAsset
 import com.my.kizzy.data.remote.ImgurResponse
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.preference.Prefs
@@ -43,17 +42,6 @@ suspend fun HttpResponse.toImageURL(): String? {
     return try {
         if (this.status == HttpStatusCode.OK)
             this.body<ImgurResponse>().data.link
-        else
-            null
-    } catch (e: Exception) {
-        null
-    }
-}
-
-suspend fun HttpResponse.toExternalAsset(): String? {
-    return try {
-        if (this.status == HttpStatusCode.OK)
-            "mp:" + this.body<Array<ExternalAsset>>().first().externalAssetPath
         else
             null
     } catch (e: Exception) {
@@ -126,12 +114,31 @@ fun ApplicationInfo.toBitmap(context: Context): Bitmap? {
     return bitmap
 }
 fun String.toRpcImage(): RpcImage? {
-    return if (this.isBlank())
+    val value = trim()
+    return if (value.isEmpty())
         null
-    else if (this.startsWith("attachments") || this.startsWith("external"))
-        RpcImage.DiscordImage(this)
+    else if (value.startsWith("mp:"))
+        RpcImage.DiscordImage(value.removePrefix("mp:"))
+    else if (value.startsWith("attachments/") || value.startsWith("external/") || value.startsWith("app-assets/"))
+        RpcImage.DiscordImage(value)
     else
-        RpcImage.ExternalImage(this)
+        RpcImage.ExternalImage(value)
+}
+
+/**
+ * Converts legacy Gateway/RPC media identifiers into URLs accepted by the
+ * Discord Social SDK presence activity and by Coil previews.
+ */
+fun String.toSdkImageUrl(): String {
+    val value = trim()
+    if (value.isEmpty()) return ""
+    val raw = value.removePrefix("mp:").trimStart('/')
+    if (raw.startsWith("https://") || raw.startsWith("http://")) return raw
+    val isMediaPath = value.startsWith("mp:") ||
+            raw.startsWith("attachments/") ||
+            raw.startsWith("external/") ||
+            raw.startsWith("app-assets/")
+    return if (isMediaPath) "https://media.discordapp.net/$raw" else value
 }
 
 fun Context.getFileName(uri: Uri): String = "temp_file.${getFileExtension(this, uri)}"

@@ -485,7 +485,9 @@ class ExperimentalRpc : Service() {
     }
 
     override fun onDestroy() {
-        mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        if (::mediaSessionManager.isInitialized) {
+            mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        }
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         scope.cancel()
         kizzyRPC.closeRPC()

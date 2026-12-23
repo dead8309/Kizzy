@@ -28,6 +28,13 @@
         android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
         android:minSdkVersion="34" />
 
+    <!-- The Social SDK manifest declares voice/audio capabilities Kizzy does not use. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" tools:node="remove" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH" tools:node="remove" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" tools:node="remove" />
+
     <application
         android:name=".App"
         android:icon="@mipmap/ic_launcher"
@@ -50,7 +57,8 @@
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
@@ -59,9 +67,28 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES"/>
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+
+                <!-- Redirect URI: discord-1585044637087957196:/authorize/callback -->
+                <data android:scheme="discord-1585044637087957196" />
+            </intent-filter>
             <meta-data android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity>
+
+        <!-- OAuth uses Kizzy's own PKCE browser flow; SDK authorization/voice UI is unused. -->
+        <activity
+            android:name="com.discord.socialsdk.AuthenticationActivity"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
+        <service
+            android:name="com.discord.socialsdk.ForegroundService"
+            tools:node="remove"
+            tools:ignore="MissingClass" />
         <activity
             android:name=".feature_crash_handler.CrashHandler"
             android:exported="false" />

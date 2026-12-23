@@ -45,6 +45,7 @@ import com.my.kizzy.feature_logs.LogsViewModel
 import com.my.kizzy.feature_media_rpc.MediaRPC
 import com.my.kizzy.feature_media_rpc.MediaScreenViewModel
 import com.my.kizzy.feature_profile.ui.login.LoginScreen
+import com.my.kizzy.feature_profile.ui.login.LoginViewModel
 import com.my.kizzy.feature_profile.ui.user.UserScreen
 import com.my.kizzy.feature_profile.ui.user.UserViewModel
 import com.my.kizzy.feature_rpc_base.AppUtils
@@ -171,14 +172,16 @@ internal fun ComponentActivity.Kizzy(
             }
             animatedComposable(Routes.PROFILE) {
                 var loggedIn by remember {
-                    mutableStateOf(Prefs[Prefs.TOKEN, ""].isNotEmpty())
+                    mutableStateOf(Prefs.hasDiscordSession())
                 }
                 if (loggedIn) {
                     val viewModel by viewModels<UserViewModel>()
                     UserScreen(
                         state = viewModel.state.value,
                         onBackPressed = navController::popBackStack,
+                        onRetry = viewModel::retrySession,
                         onLoggedOut = {
+                            viewModel.logout()
                             stopService(Intent(this@Kizzy, AppDetectionService::class.java))
                             stopService(Intent(this@Kizzy, MediaRpcService::class.java))
                             stopService(Intent(this@Kizzy, CustomRpcService::class.java))
@@ -197,7 +200,9 @@ internal fun ComponentActivity.Kizzy(
                         }
                     )
                 } else {
+                    val loginViewModel by viewModels<LoginViewModel>()
                     LoginScreen(
+                        viewModel = loginViewModel,
                         onBackPressed = navController::popBackStack,
                         onCompleted = {
                             loggedIn = true

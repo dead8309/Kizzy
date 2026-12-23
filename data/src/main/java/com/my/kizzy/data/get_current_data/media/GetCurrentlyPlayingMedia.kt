@@ -21,7 +21,7 @@ import android.media.session.PlaybackState
 import android.os.SystemClock
 import com.blankj.utilcode.util.AppUtils
 import com.my.kizzy.data.rpc.CommonRpc
-import com.my.kizzy.data.rpc.Constants.APPLICATION_ID
+import com.my.kizzy.data.rpc.Constants.LEGACY_APPLICATION_ID
 import com.my.kizzy.data.rpc.Timestamps
 import com.my.kizzy.data.rpc.RpcImage
 import com.my.kizzy.preference.Prefs
@@ -35,9 +35,9 @@ class GetCurrentPlayingMedia @Inject constructor(
     @ApplicationContext private val context: Context
 ) {
     object Assets {
-        val PLAY = "app-assets/$APPLICATION_ID/1300361266212241430.png";
-        val PAUSE = "app-assets/$APPLICATION_ID/1300361619490209802.png";
-        val STOP = "app-assets/$APPLICATION_ID/1300361702621188160.png";
+        val PLAY = "app-assets/$LEGACY_APPLICATION_ID/1300361266212241430.png";
+        val PAUSE = "app-assets/$LEGACY_APPLICATION_ID/1300361619490209802.png";
+        val STOP = "app-assets/$LEGACY_APPLICATION_ID/1300361702621188160.png";
     }
 
     private fun getPlaybackStateIcon(playbackState: Int): RpcImage {

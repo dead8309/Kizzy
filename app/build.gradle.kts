@@ -26,6 +26,10 @@ android {
     }
 
     packagingOptions.resources.excludes.add("/META-INF/{AL2.0,LGPL2.1}")
+    packaging {
+        // Downloaded and verified at runtime; never bundle the native SDK.
+        jniLibs.excludes += "**/libdiscord_partner_sdk.so"
+    }
 
     // Disables dependency metadata when building APKs.
     dependenciesInfo {
@@ -39,6 +43,7 @@ android {
 }
 dependencies {
     implementation (projects.domain)
+    implementation (projects.data)
     implementation (projects.theme)
     implementation (projects.featureStartup)
     implementation (projects.featureCrashHandler)

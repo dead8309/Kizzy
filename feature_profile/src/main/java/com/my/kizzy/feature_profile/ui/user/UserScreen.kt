@@ -25,7 +25,6 @@ import com.my.kizzy.domain.model.user.User
 import com.my.kizzy.feature_profile.ui.component.Logout
 import com.my.kizzy.feature_profile.ui.component.ProfileCard
 import com.my.kizzy.feature_profile.ui.component.ProfileNetworkError
-import com.my.kizzy.preference.Prefs
 import com.my.kizzy.resources.R
 import com.my.kizzy.ui.components.BackButton
 import com.my.kizzy.ui.components.shimmer.AnimatedShimmer
@@ -37,11 +36,10 @@ import kotlinx.coroutines.launch
 fun UserScreen(
     state: UserState,
     onBackPressed: () -> Unit,
-    onLoggedOut: () -> Unit = {}
+    onLoggedOut: () -> Unit = {},
+    onRetry: () -> Unit = {},
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
-    val ctx = LocalContext.current
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -67,7 +65,18 @@ fun UserScreen(
                             .align(Alignment.TopCenter),
                         error = (state.error)
                     )
-                    ProfileCard(state.user)
+                    state.user?.let { ProfileCard(it) }
+                    TextButton(
+                        onClick = onRetry,
+                        modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
+                    ) { Text("Retry") }
+                    LogoutButton(
+                        snackbarHostState = snackbarHostState,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(10.dp),
+                        onLoggedOut = onLoggedOut,
+                    )
                 }
 
                 UserState.Loading -> {
@@ -78,36 +87,42 @@ fun UserScreen(
 
                 is UserState.LoadingCompleted -> {
                     ProfileCard(state.user)
-                    Logout(
+                    LogoutButton(
+                        snackbarHostState = snackbarHostState,
                         modifier = Modifier
                             .align(Alignment.BottomEnd)
                             .padding(10.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        scope.launch {
-                            snackbarHostState.showSnackbar(
-                                message = ctx.getString(R.string.are_you_sure),
-                                actionLabel = ctx.getString(R.string.yes),
-                                duration = SnackbarDuration.Short,
-                                withDismissAction = true
-                            ).run {
-                                when (this) {
-                                    SnackbarResult.ActionPerformed -> {
-                                        Prefs.remove(Prefs.TOKEN)
-                                        Prefs.remove(Prefs.USER_DATA)
-                                        Prefs.remove(Prefs.USER_ID)
-                                        Prefs.remove(Prefs.USER_BIO)
-                                        Prefs.remove(Prefs.USER_NITRO)
-                                        onLoggedOut()
-                                    }
+                        onLoggedOut = onLoggedOut,
+                    )
+                }
+            }
+        }
+    }
+}
 
-                                    SnackbarResult.Dismissed -> Unit
-                                }
-                            }
+@Composable
+private fun LogoutButton(
+    snackbarHostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    onLoggedOut: () -> Unit,
+) {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    Logout(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        scope.launch {
+            snackbarHostState.showSnackbar(
+                message = ctx.getString(R.string.are_you_sure),
+                actionLabel = ctx.getString(R.string.yes),
+                duration = SnackbarDuration.Short,
+                withDismissAction = true
+            ).run {
+                when (this) {
+                    SnackbarResult.ActionPerformed -> onLoggedOut()
 
-                        }
-
-                    }
+                    SnackbarResult.Dismissed -> Unit
                 }
             }
         }

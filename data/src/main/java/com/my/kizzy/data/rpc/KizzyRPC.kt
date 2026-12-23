@@ -12,31 +12,27 @@
 
 package com.my.kizzy.data.rpc
 
+import com.my.kizzy.data.discord.DiscordPresencePayload
+import com.my.kizzy.data.discord.DiscordSocialManager
+import com.my.kizzy.data.utils.toSdkImageUrl
 import com.my.kizzy.domain.interfaces.Logger
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.Prefs.CUSTOM_ACTIVITY_TYPE
-import kizzy.gateway.DiscordWebSocket
-import kizzy.gateway.entities.presence.Activity
-import kizzy.gateway.entities.presence.Assets
-import kizzy.gateway.entities.presence.Metadata
-import kizzy.gateway.entities.presence.Party
-import kizzy.gateway.entities.presence.Presence
-import kizzy.gateway.entities.presence.Timestamps
-import kotlinx.coroutines.isActive
+import java.net.URI
 
 class KizzyRPC(
-    private val token: String,
     private val kizzyRepository: KizzyRepository,
-    private val discordWebSocket: DiscordWebSocket,
-    private val logger: Logger
+    private val discordSocialManager: DiscordSocialManager,
+    private val logger: Logger,
 ) {
-    private lateinit var presence: Presence
     private var activityName: String? = null
-    private var applicationIdNumber = Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
+    private var applicationIdNumber =
+        Prefs[Prefs.CUSTOM_ACTIVITY_APPLICATION_ID, Constants.APPLICATION_ID]
     private var details: String? = null
     private var state: String? = null
-    private var party: Party? = null
+    private var partyCurrent: Int? = null
+    private var partyMax: Int? = null
     private var largeImage: RpcImage? = null
     private var smallImage: RpcImage? = null
     private var largeText: String? = null
@@ -46,31 +42,20 @@ class KizzyRPC(
     private var stopTimestamps: Long? = null
     private var type: Int = 0
     private var platform: String? = null
-    private var buttons = ArrayList<String>()
-    private var buttonUrl = ArrayList<String>()
+    private val buttons = arrayOfNulls<String>(2)
+    private val buttonUrl = arrayOfNulls<String>(2)
     private var url: String? = null
 
+    @Volatile
+    private var running = false
+
     fun closeRPC() {
-        discordWebSocket.close()
+        running = false
+        discordSocialManager.clearPresence()
     }
 
     fun isRpcRunning(): Boolean {
-        return discordWebSocket.isWebSocketConnected()
-    }
-
-    /**
-     * Use Regex to check if token are valid
-     * @return true if token is valid else false
-     *
-     * source: [#token-structure](https://gist.github.com/aydynx/5d29e903417354fd25641b98efc9d437#token-structure)
-     */
-    private fun isUserTokenValid(): Boolean {
-        /*val regex = Regex(
-            "[a-z\\d]{24}\\.[a-z\\d]{6}\\.([\\w-]{107}|[\\w-]{38}|[\\w-]{27})|mfa\\.[\\w-]{84}",
-            RegexOption.IGNORE_CASE
-        )
-        return regex.matches(token)*/
-        return token.isNotBlank()
+        return running
     }
 
     /**
@@ -115,10 +100,8 @@ class KizzyRPC(
      */
     fun setPartySize(current: Int?, max: Int?): KizzyRPC {
         if (current != null && max != null) {
-            this.party = Party(
-                id = "kizzy",
-                size = arrayOf(current, max)
-            )
+            this.partyCurrent = current
+            this.partyMax = max
         }
         return this
     }
@@ -182,7 +165,6 @@ class KizzyRPC(
      * @param type
      * @return
      */
-
     fun setType(type: Int): KizzyRPC {
         if (type in 0..5)
             this.type = type
@@ -216,7 +198,7 @@ class KizzyRPC(
      * @return
      */
     fun setButton1(button1_Text: String?): KizzyRPC {
-        button1_Text?.let { buttons.add(it) }
+        buttons[0] = button1_Text
         return this
     }
 
@@ -226,7 +208,7 @@ class KizzyRPC(
      * @return
      */
     fun setButton2(button2_text: String?): KizzyRPC {
-        button2_text?.let { buttons.add(it) }
+        buttons[1] = button2_text
         return this
     }
 
@@ -236,7 +218,7 @@ class KizzyRPC(
      * @return
      */
     fun setButton1URL(url: String?): KizzyRPC {
-        url?.let { buttonUrl.add(it) }
+        buttonUrl[0] = url
         return this
     }
 
@@ -246,13 +228,14 @@ class KizzyRPC(
      * @return
      */
     fun setButton2URL(url: String?): KizzyRPC {
-        url?.let { buttonUrl.add(it) }
+        buttonUrl[1] = url
         return this
     }
+
     /**
      * Streaming Url
-     * @param url The streaming type currently only supports Twitch and YouTube.
-     * Only https://twitch.tv/ and https://youtube.com/ urls will work
+     * The Social SDK has no streaming URL field. This is retained for caller
+     * compatibility; the URL cannot be published as a streaming activity URL.
      */
     fun setStreamUrl(url: String?): KizzyRPC {
         this.url = url
@@ -260,89 +243,152 @@ class KizzyRPC(
     }
 
     private fun String.sanitize(): String {
-        return if (this.length > 128) {
-            this.substring(0, 128)
-        } else {
-            this
+        return take(128).takeIf { it.length >= 2 }.orEmpty()
+    }
+
+    private fun validButtonUrl(value: String?): String {
+        val candidate = value?.trim().orEmpty()
+        if (candidate.length !in 1..512 || candidate.any { it.isWhitespace() || it.isISOControl() }) return ""
+        val uri = runCatching { URI(candidate) }.getOrNull() ?: return ""
+        return candidate.takeIf {
+            (uri.scheme.equals("http", true) || uri.scheme.equals("https", true)) &&
+                !uri.host.isNullOrBlank() && uri.userInfo == null
+        }.orEmpty()
+    }
+
+    private fun buttonPair(index: Int): Pair<String, String> {
+        val label = buttons[index]?.trim()?.take(32).orEmpty()
+        val link = validButtonUrl(buttonUrl[index])
+        return if (label.isNotEmpty() && link.isNotEmpty()) label to link else "" to ""
+    }
+
+    private fun Long?.toSdkSeconds(): Long {
+        return if (this != null && this > 0L) this / 1000L else 0L
+    }
+
+    private suspend fun RpcImage?.resolveSdkImage(): String? {
+        return this?.resolveImage(kizzyRepository)?.toSdkImageUrl()?.takeIf { it.length in 1..300 }
+    }
+
+    private fun presenceValues(
+        name: String?,
+        details: String?,
+        state: String?,
+        largeImageUrl: String?,
+        largeText: String?,
+        smallImageUrl: String?,
+        smallText: String?,
+        partyCurrent: Int?,
+        partyMax: Int?,
+        status: String?,
+        platform: String?,
+        type: Int,
+    ): Array<String> {
+        val first = buttonPair(0)
+        val second = buttonPair(1)
+        return arrayOf(
+        name.orEmpty(),
+        details.orEmpty(),
+        state.orEmpty(),
+        largeImageUrl.orEmpty(),
+        largeText.orEmpty(),
+        smallImageUrl.orEmpty(),
+        smallText.orEmpty(),
+        first.first,
+        first.second,
+        second.first,
+        second.second,
+        partyCurrent?.toString().orEmpty(),
+        partyMax?.toString().orEmpty(),
+        status.orEmpty(),
+        platform.orEmpty(),
+        applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID,
+        type.toString(),
+        )
+    }
+
+    private fun dispatchPresence(
+        values: Array<String>,
+        startSeconds: Long,
+        endSeconds: Long,
+    ) {
+        if (!Prefs.hasDiscordSession()) {
+            logger.e(
+                tag = "KizzyRPC",
+                event = "No Discord account is linked. Sign in with Discord first."
+            )
+            running = false
+            return
         }
+        running = true
+        discordSocialManager.updatePresence(
+            DiscordPresencePayload(
+                values = values,
+                startSeconds = startSeconds,
+                endSeconds = endSeconds,
+            )
+        )
     }
 
     suspend fun build() {
-        presence = Presence(
-            activities = listOf(
-                Activity(
-                    name = activityName,
-                    state = state?.sanitize(),
-                    details = details?.sanitize(),
-                    party = party.takeIf { party != null },
-                    type = type,
-                    platform = platform?.sanitize(),
-                    timestamps = Timestamps(
-                        start = startTimestamps,
-                        end = stopTimestamps
-                    ).takeIf { startTimestamps != null || stopTimestamps != null },
-                    assets = Assets(
-                        largeImage = largeImage?.resolveImage(kizzyRepository),
-                        smallImage = smallImage?.resolveImage(kizzyRepository),
-                        largeText = largeText?.sanitize(),
-                        smallText = smallText?.sanitize()
-                    ).takeIf { largeImage != null || smallImage != null },
-                    buttons = buttons.takeIf { buttons.size > 0 },
-                    metadata = Metadata(buttonUrls = buttonUrl).takeIf { buttonUrl.size > 0 },
-                    applicationId = applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID,
-                    url = url
-                )
-            ),
-            afk = true,
-            since = startTimestamps.takeIf { startTimestamps != null }?: System.currentTimeMillis(),
-            status = status
+        if (!Prefs.hasDiscordSession()) {
+            running = false
+            logger.e("KizzyRPC", "No Discord account is linked. Sign in with Discord first.")
+            return
+        }
+        if (!url.isNullOrBlank()) {
+            logger.w("KizzyRPC", "Discord Social SDK does not support streaming URLs.")
+        }
+        if (applicationIdNumber.isNotBlank() && applicationIdNumber != Constants.APPLICATION_ID) {
+            logger.w("KizzyRPC", "Discord Social SDK uses the linked application's ID; custom application IDs are not supported.")
+        }
+        val largeImageUrl = largeImage.resolveSdkImage()
+        val smallImageUrl = smallImage.resolveSdkImage()
+        val start = startTimestamps.toSdkSeconds()
+        val end = stopTimestamps.toSdkSeconds()
+        val values = presenceValues(
+            name = activityName,
+            details = details?.sanitize(),
+            state = state?.sanitize(),
+            largeImageUrl = largeImageUrl,
+            largeText = largeText?.sanitize(),
+            smallImageUrl = smallImageUrl,
+            smallText = smallText?.sanitize(),
+            partyCurrent = partyCurrent,
+            partyMax = partyMax,
+            status = status?.sanitize(),
+            platform = platform?.sanitize(),
+            type = type,
         )
-        connectToWebSocket()
-    }
-    private suspend fun connectToWebSocket() {
-        if (!isUserTokenValid())
-            logger.e(
-                tag = "KizzyRPC",
-                event = "Token Seems to be invalid, Please Login if you haven't"
-            )
-        discordWebSocket.connect()
-        discordWebSocket.sendActivity(presence)
+        dispatchPresence(values, start, end)
     }
 
     suspend fun updateRPC(commonRpc: CommonRpc, enableTimestamps: Boolean? = true) {
-        if (!discordWebSocket.isActive) return
-        var time = Timestamps(start = startTimestamps)
-        if (commonRpc.time != null)
-            Timestamps(end = commonRpc.time.end, start = commonRpc.time.start).also { time = it }
-        if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null)
-            Party(id = "kizzy", size = arrayOf(commonRpc.partyCurrentSize, commonRpc.partyMaxSize)).also { party = it }
-        discordWebSocket.sendActivity(
-            Presence(
-                activities = listOf(
-                    Activity(
-                        name = commonRpc.name,
-                        details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
-                        state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
-                        type = commonRpc.type ?: Prefs[CUSTOM_ACTIVITY_TYPE, 0],
-                        platform = commonRpc.platform?.sanitize(),
-                        timestamps = time.takeIf { enableTimestamps == true },
-                        assets = Assets(
-                                largeImage = commonRpc.largeImage?.resolveImage(kizzyRepository),
-                                smallImage = commonRpc.smallImage?.resolveImage(kizzyRepository),
-                                largeText = commonRpc.largeText?.sanitize(),
-                                smallText = commonRpc.smallText?.sanitize()
-                            ).takeIf { commonRpc.largeImage != null || commonRpc.smallImage != null },
-                        party = party.takeIf { party != null },
-                        buttons = buttons.takeIf { buttons.size > 0 },
-                        metadata = Metadata(buttonUrls = buttonUrl).takeIf { buttonUrl.size > 0 },
-                        applicationId = applicationIdNumber.takeIf { it.isNotEmpty() } ?: Constants.APPLICATION_ID
-
-                    )
-                ),
-                afk = true,
-                since = startTimestamps,
-                status = this.status
-            )
+        if (!running || !Prefs.hasDiscordSession()) return
+        if (commonRpc.partyCurrentSize != null && commonRpc.partyMaxSize != null) {
+            partyCurrent = commonRpc.partyCurrentSize
+            partyMax = commonRpc.partyMaxSize
+        }
+        val effectiveStart = commonRpc.time?.start ?: startTimestamps
+        val effectiveEnd = commonRpc.time?.end
+        val start = if (enableTimestamps == true) effectiveStart.toSdkSeconds() else 0L
+        val end = if (enableTimestamps == true) effectiveEnd.toSdkSeconds() else 0L
+        val largeImageUrl = commonRpc.largeImage.resolveSdkImage()
+        val smallImageUrl = commonRpc.smallImage.resolveSdkImage()
+        val values = presenceValues(
+            name = commonRpc.name,
+            details = commonRpc.details?.takeIf { it.isNotEmpty() }?.sanitize(),
+            state = commonRpc.state?.takeIf { it.isNotEmpty() }?.sanitize(),
+            largeImageUrl = largeImageUrl,
+            largeText = commonRpc.largeText?.sanitize(),
+            smallImageUrl = smallImageUrl,
+            smallText = commonRpc.smallText?.sanitize(),
+            partyCurrent = partyCurrent,
+            partyMax = partyMax,
+            status = status?.sanitize(),
+            platform = commonRpc.platform?.sanitize(),
+            type = commonRpc.type ?: Prefs[CUSTOM_ACTIVITY_TYPE, 0],
         )
+        dispatchPresence(values, start, end)
     }
 }

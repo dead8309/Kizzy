@@ -51,10 +51,15 @@ data class User(
 val globalName: String? = null
 ) {
     fun getAvatarImage(): String {
-        return if (avatar?.startsWith("a_") == true)
-            "${DISCORD_CDN}/avatars/${id}/${avatar}.gif?size=512"
-        else
-            "${DISCORD_CDN}/avatars/${id}/${avatar}.png?size=512"
+        val avatarHash = avatar?.takeIf { it.isNotBlank() && it != "null" }
+        if (avatarHash != null) {
+            val extension = if (avatarHash.startsWith("a_")) "gif" else "png"
+            return "$DISCORD_CDN/avatars/$id/$avatarHash.$extension?size=512"
+        }
+        val fallbackIndex = runCatching {
+            ((id?.toLongOrNull() ?: 0L) shr 22) % 6
+        }.getOrDefault(0L).toInt()
+        return "$DISCORD_CDN/embed/avatars/$fallbackIndex.png"
     }
     fun getBannerImage(): String? {
         if (banner.isNullOrEmpty()) return null

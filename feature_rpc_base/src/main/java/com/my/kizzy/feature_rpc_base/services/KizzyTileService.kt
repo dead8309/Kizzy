@@ -37,6 +37,7 @@ class KizzyTileService : TileService() {
                 ctx.stopService(Intent(ctx, AppDetectionService::class.java))
                 ctx.stopService(Intent(ctx, MediaRpcService::class.java))
                 ctx.stopService(Intent(ctx, ExperimentalRpc::class.java))
+                ctx.stopService(Intent(ctx, CustomRpcService::class.java))
                 Toast.makeText(ctx, getString(R.string.stop_rpc_toast), Toast.LENGTH_SHORT).show()
             }
             Tile.STATE_INACTIVE -> {
@@ -93,12 +94,12 @@ class KizzyTileService : TileService() {
     }
 
     private fun updateTile() {
-        if (Prefs[Prefs.TOKEN, ""].isEmpty()) {
+        if (!Prefs.hasDiscordSession()) {
             qsTile.state = Tile.STATE_UNAVAILABLE
             qsTile.updateTile()
             return
         }
-        when (AppUtils.appDetectionRunning() || AppUtils.mediaRpcRunning() || AppUtils.experimentalRpcRunning()) {
+        when (AppUtils.appDetectionRunning() || AppUtils.mediaRpcRunning() || AppUtils.experimentalRpcRunning() || AppUtils.customRpcRunning()) {
             true -> {
                 qsTile.state = Tile.STATE_ACTIVE
                 qsTile.icon = Icon.createWithResource(this, R.drawable.ic_tile_stop)
@@ -122,8 +123,10 @@ class KizzyTileService : TileService() {
             getString(R.string.main_appDetection)
         else if (AppUtils.mediaRpcRunning())
             getString(R.string.main_mediaRpc)
-        else
+        else if (AppUtils.experimentalRpcRunning())
             getString(R.string.main_experimentalRpc)
+        else
+            getString(R.string.main_customRpc)
     }
 
     companion object {

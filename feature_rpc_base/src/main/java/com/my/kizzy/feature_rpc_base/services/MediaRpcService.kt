@@ -33,7 +33,6 @@ import com.my.kizzy.feature_rpc_base.Constants
 import com.my.kizzy.feature_rpc_base.setLargeIcon
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.preference.Prefs.MEDIA_RPC_ENABLE_TIMESTAMPS
-import com.my.kizzy.preference.Prefs.TOKEN
 import com.my.kizzy.resources.R
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.*
@@ -72,8 +71,10 @@ class MediaRpcService : Service() {
     @SuppressLint("WakelockTimeout")
     override fun onCreate() {
         super.onCreate()
-        val token = Prefs[TOKEN, ""]
-        if (token.isEmpty()) stopSelf()
+        if (!Prefs.hasDiscordSession()) {
+            stopSelf()
+            return
+        }
         setupWakeLock()
         val intent = Intent(this, MediaRpcService::class.java)
         intent.action = Constants.ACTION_STOP_SERVICE
@@ -248,7 +249,9 @@ class MediaRpcService : Service() {
     }
 
     override fun onDestroy() {
-        mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        if (::mediaSessionManager.isInitialized) {
+            mediaSessionManager.removeOnActiveSessionsChangedListener(::activeSessionsListener)
+        }
         currentMediaController?.unregisterCallback(mediaControllerCallback)
         scope.cancel()
         kizzyRPC.closeRPC()
