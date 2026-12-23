@@ -209,7 +209,7 @@ object Prefs {
     const val APPLY_FIELDS_FROM_LAST_RUN_RPC = "enable_setting_from_last_config"
     const val CUSTOM_ACTIVITY_STATUS = "custom_activity_status"
 
-    const val LATEST_RELEASE = "latest_release"
+    const val LATEST_RELEASE = "latest_release_kizzy_continued"
 
     // Last Deleted Time of Saved Images
     const val LAST_DELETED = "last_deleted"

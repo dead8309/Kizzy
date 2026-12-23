@@ -20,7 +20,7 @@ data class Chips(
 )
 
 val chips =  listOf(
-    Chips("Discord", "https://discord.gg/vUPc7zzpV5"),
+    Chips("Discord", "https://discord.gg/24gfnr6X8C"),
     Chips("Youtube", "https://youtube.com/channel/UCh-zsCv66gwHCIbMKLMJmaw")
 )
 @Composable

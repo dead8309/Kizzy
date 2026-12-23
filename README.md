@@ -9,11 +9,11 @@
 <img src="https://img.shields.io/badge/Minimum%20SDK-27-%23?&style=flat-square&color=5b5ef7">
 
 
-<img src="https://img.shields.io/github/downloads/dead8309/Kizzy/total?&style=flat-square&color=5b5ef7">
+<img src="https://img.shields.io/github/downloads/Gay-Furries/Kizzy-Continued/total?&style=flat-square&color=5b5ef7">
 
 
-<a href="https://github.com/dead8309/Kizzy/releases/latest">
-<img alt="Release" src="https://img.shields.io/github/v/release/dead8309/Kizzy?&style=flat-square&color=5b5ef7&display_name=release">
+<a href="https://github.com/Gay-Furries/Kizzy-Continued/releases/latest">
+<img alt="Release" src="https://img.shields.io/github/v/release/Gay-Furries/Kizzy-Continued?&style=flat-square&color=5b5ef7&display_name=release">
 </a>
 
 
@@ -29,7 +29,7 @@
 <img src="https://dcbadge.vercel.app/api/shield/888890990956511263?style=flat-square&compact=true">
 
 
-<a href="https://discord.gg/vUPc7zzpV5">
+<a href="https://discord.gg/24gfnr6X8C">
 <img src="https://dcbadge.vercel.app/api/server/vUPc7zzpV5">
 </a>
 </div>
@@ -64,7 +64,7 @@ Check out our [QuickStart Guide](https://kizzydocs.vercel.app/quickstart/install
 However people have been using custom rich presence for past 4-5 years and there's is still no case of account getting terminated.
 
 
-<a href="https://github.com/dead8309/Kizzy/releases/latest">
+<a href="https://github.com/Gay-Furries/Kizzy-Continued/releases/latest">
 <img src="https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white"
      alt="Download from GitHub"
      height="60">
