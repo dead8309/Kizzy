@@ -42,6 +42,8 @@ android {
     }
 }
 dependencies {
+    implementation(files(project(":data").layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar"))
+        .builtBy(":data:prepareDiscordSdk"))
     implementation (projects.domain)
     implementation (projects.data)
     implementation (projects.theme)

@@ -95,7 +95,7 @@ dependencies {
     implementation (projects.common.preference)
     implementation (projects.common.resources)
     implementation (libs.blankj.utilcodex)
-    implementation(files(layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar")).builtBy(prepareDiscordSdk))
+    compileOnly(files(layout.buildDirectory.file("generated/discord-sdk/discord_partner_sdk.aar")).builtBy(prepareDiscordSdk))
     testImplementation(libs.junit)
 }
 
