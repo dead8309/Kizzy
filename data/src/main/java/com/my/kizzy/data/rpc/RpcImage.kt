@@ -14,6 +14,7 @@ package com.my.kizzy.data.rpc
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import com.my.kizzy.domain.repository.KizzyRepository
 import com.my.kizzy.preference.Prefs
 import com.my.kizzy.data.utils.getAppInfo
@@ -22,6 +23,16 @@ import com.my.kizzy.data.utils.toFile
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+
+private fun String.isUsableCachedImage(): Boolean {
+    val image = removePrefix("mp:")
+    if (!image.startsWith("attachments/") && !image.contains("/attachments/")) return true
+    val url = if (image.startsWith("https://") || image.startsWith("http://")) image
+        else "https://media.discordapp.net/$image"
+    val expiry = Uri.parse(url)
+        .getQueryParameter("ex")?.toLongOrNull(16) ?: return false
+    return expiry > System.currentTimeMillis() / 1000 + 300
+}
 
 sealed class RpcImage {
     abstract suspend fun resolveImage(repository: KizzyRepository): String?
@@ -43,8 +54,9 @@ sealed class RpcImage {
         private val savedImages: HashMap<String, String> = Json.decodeFromString(data)
 
         override suspend fun resolveImage(repository: KizzyRepository): String? {
-            return if (savedImages.containsKey(packageName))
-                savedImages[packageName]
+            val cached = savedImages[packageName]?.takeIf { it.isUsableCachedImage() }
+            return if (cached != null)
+                cached
             else
                 retrieveImageFromApi(packageName, context, repository)
         }
@@ -75,8 +87,9 @@ sealed class RpcImage {
             val data = Prefs[Prefs.SAVED_ARTWORK, "{}"]
             val schema = "${this.packageName}:${this.title}"
             val savedImages = Json.decodeFromString<HashMap<String, String>>(data)
-            return if (savedImages.containsKey(schema))
-                savedImages[schema]
+            val cached = savedImages[schema]?.takeIf { it.isUsableCachedImage() }
+            return if (cached != null)
+                cached
             else {
                 val result = repository.uploadImage(bitmap.toFile(this.context, "art"))
                 result?.let {

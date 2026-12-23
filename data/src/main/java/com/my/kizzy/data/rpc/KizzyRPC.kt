@@ -369,7 +369,7 @@ class KizzyRPC(
             partyCurrent = commonRpc.partyCurrentSize
             partyMax = commonRpc.partyMaxSize
         }
-        val effectiveStart = commonRpc.time?.start ?: startTimestamps
+        val effectiveStart = commonRpc.time?.start
         val effectiveEnd = commonRpc.time?.end
         val start = if (enableTimestamps == true) effectiveStart.toSdkSeconds() else 0L
         val end = if (enableTimestamps == true) effectiveEnd.toSdkSeconds() else 0L

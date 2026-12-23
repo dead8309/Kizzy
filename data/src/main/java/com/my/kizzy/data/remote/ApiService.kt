@@ -41,8 +41,8 @@ class ApiService @Inject constructor(
             url("$baseUrl/upload")
             setBody(MultiPartFormDataContent(
                 formData {
-                    append("\"temp\"", file.readBytes(), Headers.build {
-                        append(HttpHeaders.ContentType, "image/*")
+                    append("temp", file.readBytes(), Headers.build {
+                        append(HttpHeaders.ContentType, "image/png")
                         append(HttpHeaders.ContentDisposition, "filename=\"${file.name}\"")
                     })
                 }

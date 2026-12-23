@@ -109,21 +109,17 @@ class GetCurrentPlayingMedia @Inject constructor(
                 metadata?.let { metadataResolver.getAlbum(it) }
                 else null
             val bitmap = metadata?.let { metadataResolver.getCoverArt(it) }
-            duration?.let {
-                if (it != 0L && mediaController.playbackState?.state == PlaybackState.STATE_PLAYING) timestamps = Timestamps(
-                    end = System.currentTimeMillis() + duration - (mediaController.playbackState?.position ?: 0L),
-                    start = System.currentTimeMillis() - (mediaController.playbackState?.position ?: 0L)
-                )
-            }
+            val coverArtUrl = metadata?.let { metadataResolver.getCoverArtUrl(it) }
+            timestamps = duration?.let { playbackTimestamps(playback, it) }
             if (title != null) {
                 largeIcon =
                     if (Prefs[Prefs.MEDIA_RPC_APP_ICON, false]) RpcImage.ApplicationIcon(
                         mediaController.packageName, context
                     ) else null
-                if (bitmap != null) {
+                if (bitmap != null || coverArtUrl != null) {
                     smallIcon = largeIcon
                     smallText = appName
-                    largeIcon = RpcImage.BitmapImage(
+                    largeIcon = coverArtUrl?.let { RpcImage.ExternalImage(it) } ?: RpcImage.BitmapImage(
                         context = context,
                         bitmap = bitmap,
                         packageName = mediaController.packageName,
@@ -141,7 +137,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                     CommonRpc(
                         name = title,
                         details = author,
-                        state = album,
+                        state = pausedMediaState(album, playback),
                         largeImage = largeIcon,
                         smallImage = smallIcon,
                         largeText = appName,
@@ -153,7 +149,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                     CommonRpc(
                         name = appName,
                         details = title,
-                        state = author,
+                        state = pausedMediaState(author, playback),
                         largeImage = largeIcon,
                         smallImage = smallIcon,
                         largeText = album,

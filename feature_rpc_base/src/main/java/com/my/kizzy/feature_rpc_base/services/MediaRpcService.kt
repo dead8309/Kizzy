@@ -23,6 +23,8 @@ import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Build
 import android.os.IBinder
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.PowerManager.WakeLock
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMedia
@@ -183,20 +185,18 @@ class MediaRpcService : Service() {
     private fun activeSessionsListener(mediaSessions: List<MediaController>?, isEvent: Boolean = true) {
         logger.d("MediaRPC", "Active sessions changed")
 
-        // For some reason, event is occasionally fired before session list is actually updated
-        if (isEvent) runBlocking { delay(1500) }
-
-        if (mediaSessions?.isNotEmpty() == true) {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = mediaSessionManager.getActiveSessions(ComponentName(this, NotificationListener::class.java)).firstOrNull()
-            currentMediaController?.registerCallback(mediaControllerCallback)
-        } else {
-            currentMediaController?.unregisterCallback(mediaControllerCallback)
-            currentMediaController = null
-        }
-
         scope.coroutineContext.cancelChildren()
-        scope.launch { updatePresence() }
+        scope.launch {
+            // Some players update their session list shortly after sending the event.
+            if (isEvent) delay(1500)
+            val sessions = if (isEvent) mediaSessionManager.getActiveSessions(
+                ComponentName(this@MediaRpcService, NotificationListener::class.java)
+            ) else mediaSessions
+            currentMediaController?.unregisterCallback(mediaControllerCallback)
+            currentMediaController = sessions?.firstOrNull()
+            currentMediaController?.registerCallback(mediaControllerCallback, Handler(Looper.getMainLooper()))
+            updatePresence()
+        }
     }
 
     private inner class MediaControllerCallback: MediaController.Callback() {

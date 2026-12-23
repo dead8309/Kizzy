@@ -17,6 +17,13 @@ import android.media.MediaMetadata
 import javax.inject.Inject
 
 class MetadataResolver @Inject constructor() {
+    fun getCoverArtUrl(metadata: MediaMetadata): String? = listOf(
+        MediaMetadata.METADATA_KEY_ALBUM_ART_URI,
+        MediaMetadata.METADATA_KEY_ART_URI,
+        MediaMetadata.METADATA_KEY_DISPLAY_ICON_URI
+    ).asSequence().mapNotNull { metadata.getString(it) }
+        .firstOrNull { it.startsWith("https://", ignoreCase = true) }
+
     fun getCoverArt(metadata: MediaMetadata): Bitmap? {
         return if (metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART) != null) metadata.getBitmap(
             MediaMetadata.METADATA_KEY_ALBUM_ART
