@@ -115,7 +115,7 @@ class MediaRpcService : Service() {
         trackEndCheck?.cancel()
         trackEndCheck = null
 
-        val enableTimestamps = Prefs[MEDIA_RPC_ENABLE_TIMESTAMPS, false]
+        val enableTimestamps = Prefs[MEDIA_RPC_ENABLE_TIMESTAMPS, true]
         val playingMedia = getCurrentPlayingMedia { delayMs ->
             // Some players leave their session marked PLAYING without reporting track end.
             // Re-read the session after the track is due to finish instead of clearing blindly.
@@ -158,7 +158,7 @@ class MediaRpcService : Service() {
                 }
                 kizzyRPC.apply {
                     setName(playingMedia.name)
-                    setType(Prefs[Prefs.CUSTOM_ACTIVITY_TYPE, 0])
+                    setType(playingMedia.type ?: 2)
                     setDetails(playingMedia.details)
                     setState(playingMedia.state)
                     setStartTimestamps(if (enableTimestamps) playingMedia.time?.start else null)

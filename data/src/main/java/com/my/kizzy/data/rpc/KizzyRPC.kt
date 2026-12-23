@@ -262,8 +262,8 @@ class KizzyRPC(
         return if (label.isNotEmpty() && link.isNotEmpty()) label to link else "" to ""
     }
 
-    private fun Long?.toSdkSeconds(): Long {
-        return if (this != null && this > 0L) this / 1000L else 0L
+    private fun Long?.toSdkMilliseconds(): Long {
+        return if (this != null && this > 0L) this else 0L
     }
 
     private suspend fun RpcImage?.resolveSdkImage(): String? {
@@ -309,8 +309,8 @@ class KizzyRPC(
 
     private fun dispatchPresence(
         values: Array<String>,
-        startSeconds: Long,
-        endSeconds: Long,
+        startMilliseconds: Long,
+        endMilliseconds: Long,
     ) {
         if (!Prefs.hasDiscordSession()) {
             logger.e(
@@ -324,8 +324,8 @@ class KizzyRPC(
         discordSocialManager.updatePresence(
             DiscordPresencePayload(
                 values = values,
-                startSeconds = startSeconds,
-                endSeconds = endSeconds,
+                startMilliseconds = startMilliseconds,
+                endMilliseconds = endMilliseconds,
             )
         )
     }
@@ -344,8 +344,8 @@ class KizzyRPC(
         }
         val largeImageUrl = largeImage.resolveSdkImage()
         val smallImageUrl = smallImage.resolveSdkImage()
-        val start = startTimestamps.toSdkSeconds()
-        val end = stopTimestamps.toSdkSeconds()
+        val start = startTimestamps.toSdkMilliseconds()
+        val end = stopTimestamps.toSdkMilliseconds()
         val values = presenceValues(
             name = activityName,
             details = details?.sanitize(),
@@ -371,8 +371,8 @@ class KizzyRPC(
         }
         val effectiveStart = commonRpc.time?.start
         val effectiveEnd = commonRpc.time?.end
-        val start = if (enableTimestamps == true) effectiveStart.toSdkSeconds() else 0L
-        val end = if (enableTimestamps == true) effectiveEnd.toSdkSeconds() else 0L
+        val start = if (enableTimestamps == true) effectiveStart.toSdkMilliseconds() else 0L
+        val end = if (enableTimestamps == true) effectiveEnd.toSdkMilliseconds() else 0L
         val largeImageUrl = commonRpc.largeImage.resolveSdkImage()
         val smallImageUrl = commonRpc.smallImage.resolveSdkImage()
         val values = presenceValues(

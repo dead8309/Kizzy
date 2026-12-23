@@ -28,6 +28,7 @@ import kotlinx.serialization.json.Json
 private fun String.isUsableCachedImage(): Boolean {
     val image = removePrefix("mp:")
     if (!image.startsWith("attachments/") && !image.contains("/attachments/")) return true
+    if (image.contains("attachments/9292992/299292/test.png")) return false
     val url = if (image.startsWith("https://") || image.startsWith("http://")) image
         else "https://media.discordapp.net/$image"
     val expiry = Uri.parse(url)

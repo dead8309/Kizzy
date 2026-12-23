@@ -108,7 +108,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                 if (Prefs[Prefs.MEDIA_RPC_ALBUM_NAME, false])
                 metadata?.let { metadataResolver.getAlbum(it) }
                 else null
-            timestamps = duration?.let { playbackTimestamps(playback, it) }
+            timestamps = playbackTimestamps(playback, duration ?: 0L)
             if (title != null) {
                 val coverArt = metadata?.let {
                     metadataResolver.getCoverImage(it, mediaController.packageName, title)
@@ -131,6 +131,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                 return if (Prefs[Prefs.MEDIA_RPC_SHOW_SONG_AS_TITLE, false]) {
                     CommonRpc(
                         name = title,
+                        type = mediaActivityType(mediaController.packageName, appName),
                         details = author,
                         state = pausedMediaState(album, playback),
                         largeImage = largeIcon,
@@ -143,6 +144,7 @@ class GetCurrentPlayingMedia @Inject constructor(
                 } else {
                     CommonRpc(
                         name = appName,
+                        type = mediaActivityType(mediaController.packageName, appName),
                         details = title,
                         state = pausedMediaState(author, playback),
                         largeImage = largeIcon,

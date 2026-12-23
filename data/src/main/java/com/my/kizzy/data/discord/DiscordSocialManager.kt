@@ -50,8 +50,8 @@ data class DiscordSessionState(
 
 data class DiscordPresencePayload(
     val values: Array<String>,
-    val startSeconds: Long,
-    val endSeconds: Long,
+    val startMilliseconds: Long,
+    val endMilliseconds: Long,
 )
 
 /**
@@ -640,8 +640,8 @@ class DiscordSocialManager @Inject constructor(
         try {
             DiscordSocialSdk.nativeUpdate(
                 payload.values,
-                payload.startSeconds,
-                payload.endSeconds,
+                payload.startMilliseconds,
+                payload.endMilliseconds,
                 request,
             )
         } catch (error: Throwable) {

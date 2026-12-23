@@ -36,19 +36,17 @@ class KizzyRepositoryImpl @Inject constructor(
 ) : KizzyRepository {
 
     override suspend fun getImage(url: String): String? {
-        // Rich Presence artwork is proxied through Kizzy's worker. The legacy
-        // Discord external-assets endpoint required RPC scopes that the signed-in
-        // OAuth/SDK session no longer has.
-        return api.getImage(url).getOrNull()?.toAttachmentAsset()
+        // The Social SDK accepts public HTTPS image URLs directly.
+        return url.takeIf { it.startsWith("https://", ignoreCase = true) }
+            ?: api.getImage(url).getOrNull()?.toAttachmentAsset()
     }
 
     override suspend fun uploadImage(file: File): String? {
-        return if (Prefs[Prefs.USE_IMGUR, false]) {
+        suspend fun uploadToImgur(): String? =
             imgurApi.uploadImage(file, Prefs[Prefs.IMGUR_CLIENT_ID, Constants.IMGUR_CLIENT_ID])
-                .getOrNull()?.toImageURL()?.let { this.getImage(it) }
-        } else {
-            api.uploadImage(file).getOrNull()?.toAttachmentAsset()
-        }
+                .getOrNull()?.toImageURL()
+        return if (Prefs[Prefs.USE_IMGUR, false]) uploadToImgur()
+        else api.uploadImage(file).getOrNull()?.toAttachmentAsset() ?: uploadToImgur()
     }
 
     override suspend fun getGames(): List<Game> {

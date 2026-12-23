@@ -5,14 +5,22 @@ import android.os.SystemClock
 import com.my.kizzy.data.rpc.Timestamps
 
 fun playbackTimestamps(playback: PlaybackState?, duration: Long): Timestamps? {
-    if (playback?.state != PlaybackState.STATE_PLAYING || duration <= 0 || playback.position < 0) return null
+    if (playback?.state != PlaybackState.STATE_PLAYING || playback.position < 0) return null
     val now = SystemClock.elapsedRealtime()
     val updated = playback.lastPositionUpdateTime
     val elapsed = if (updated in 1..now) now - updated else 0L
     val speed = playback.playbackSpeed.takeIf { it.isFinite() && it > 0 } ?: 1f
-    val position = (playback.position + (elapsed * speed).toLong()).coerceIn(0, duration)
+    val position = (playback.position + (elapsed * speed).toLong()).coerceAtLeast(0)
+        .let { if (duration > 0) it.coerceAtMost(duration) else it }
     val start = System.currentTimeMillis() - position
-    return Timestamps(start = start, end = start + duration)
+    return Timestamps(start = start, end = if (duration > 0) start + duration else null)
+}
+
+/** Discord activity type for video/streaming apps, otherwise music/audio. */
+fun mediaActivityType(packageName: String?, appName: String?): Int {
+    val identity = "${packageName.orEmpty()} ${appName.orEmpty()}".lowercase()
+    if (listOf("music", "spotify", "soundcloud", "metrolist", "meld", "deezer", "tidal").any(identity::contains)) return 2
+    return if (listOf("youtube", "twitch", "kick", "netflix", "disney", "vimeo", "peertube", "primevideo", "video").any(identity::contains)) 3 else 2
 }
 
 /** Preserve a paused position as text: Discord timestamps continue advancing. */

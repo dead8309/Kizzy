@@ -27,6 +27,7 @@ import android.os.Build
 import android.os.IBinder
 import android.os.Handler
 import android.os.Looper
+import com.my.kizzy.data.get_current_data.media.mediaActivityType
 import com.my.kizzy.data.get_current_data.app.GetCurrentlyRunningApp
 import com.my.kizzy.data.get_current_data.media.GetCurrentPlayingMediaAll
 import com.my.kizzy.data.get_current_data.media.RichMediaMetadata
@@ -311,6 +312,12 @@ class ExperimentalRpc : Service() {
             return
         }
 
+        val configuredType = appActivityTypes[effectivePackageName]
+        val activityType = if (currentContextIsMedia) {
+            configuredType?.takeIf { it == 2 || it == 3 }
+                ?: mediaActivityType(effectivePackageName, richMediaInfo?.appName)
+        } else configuredType ?: 0
+
         val rpcDataIsEmpty =
             finalName.isNullOrEmpty() && finalDetails.isNullOrEmpty() && finalState.isNullOrEmpty()
 
@@ -330,7 +337,7 @@ class ExperimentalRpc : Service() {
             kizzyRPC.updateRPC(
                 commonRpc = CommonRpc(
                     name = finalName ?: "",
-                    type = appActivityTypes[effectivePackageName] ?: 0,
+                    type = activityType,
                     details = finalDetails,
                     state = finalState,
                     largeImage = finalLargeImage,
@@ -358,7 +365,7 @@ class ExperimentalRpc : Service() {
 
             kizzyRPC.apply {
                 setName(finalName)
-                setType(appActivityTypes[effectivePackageName] ?: 0)
+                setType(activityType)
                 setStatus(Prefs[Prefs.CUSTOM_ACTIVITY_STATUS, "dnd"])
                 setDetails(finalDetails)
                 setState(finalState)
