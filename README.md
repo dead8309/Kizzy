@@ -26,11 +26,8 @@
 <img src="https://img.shields.io/badge/Android_Studio-5b5ef7?logo=android-studio&logoColor=white&style=flat-square">
 
 
-<img src="https://dcbadge.vercel.app/api/shield/888890990956511263?style=flat-square&compact=true">
-
-
 <a href="https://discord.gg/24gfnr6X8C">
-<img src="https://dcbadge.vercel.app/api/server/vUPc7zzpV5">
+<img src="https://dcbadge.vercel.app/api/server/24gfnr6X8C">
 </a>
 </div>
 
