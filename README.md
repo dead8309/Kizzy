@@ -1,150 +1,63 @@
+# Kizzy Continued
 
-<div align="center">
-    <img src="https://user-images.githubusercontent.com/68665948/207296272-d1985003-1681-4df4-b8ea-ca71f2043f89.png">
-</div>
-<br>
+An Android app for sharing what you're doing through Discord Rich Presence. Kizzy Continued builds on [Kizzy](https://github.com/dead8309/Kizzy), with Discord Social SDK account linking and activity updates.
 
-
-<div align="center">
-<img src="https://img.shields.io/badge/Minimum%20SDK-27-%23?&style=flat-square&color=5b5ef7">
-
-
-<img src="https://img.shields.io/github/downloads/Gay-Furries/Kizzy-Continued/total?&style=flat-square&color=5b5ef7">
-
-
-<a href="https://github.com/Gay-Furries/Kizzy-Continued/releases/latest">
-<img alt="Release" src="https://img.shields.io/github/v/release/Gay-Furries/Kizzy-Continued?&style=flat-square&color=5b5ef7&display_name=release">
-</a>
-
-
-<img src="https://img.shields.io/github/actions/workflow/status/dead8309/Kizzy/build.yml?branch=master?&style=flat-square&color=5b5ef7">
-
-
-<img src="https://img.shields.io/badge/kotlin-5b5ef7.svg?logo=kotlin&logoColor=white&style=flat-square">
-
-
-<img src="https://img.shields.io/badge/Android_Studio-5b5ef7?logo=android-studio&logoColor=white&style=flat-square">
-
-
-<a href="https://discord.gg/24gfnr6X8C">
-<img src="https://dcbadge.vercel.app/api/server/24gfnr6X8C">
-</a>
-</div>
-
-
-<div align="center">
-<h1>Kizzy</h1>
-<h4>A Discord Rich Presence manager for Android fully written in Kotlin.
-</h4>
-<p>
-<img src="https://user-images.githubusercontent.com/68665948/207303492-c537af75-0d63-49e9-91c5-97114d974883.png" width=60%/>
-</p>
-</div>
-
-## System Requirements
-- OS: Android 8.1 through 14 *(note: Android 14 may have some bugs with experimental features.)* <br />
-- RAM: 3GB minimum <br />
-*(please keep in mind all systems are different and may have their own bugs. create an [issue](https://github.com/dead8309/Kizzy/issues/new/choose) if you find a bug.)*
-
-## Quickstart
-Check out our [QuickStart Guide](https://kizzydocs.vercel.app/quickstart/install)
-
-
-
-
-## Download
-> **Warning**
-> If you're thinking about downloading a Kizzy clone or app from any third-party service (other than the ones listed in our repository), think again! We can't be held responsible for any issues that may arise with your account as a result. Stay safe and stick to our trusted download links for the genuine app.
-
-> **Warning**
-> This app uses the Discord Gateway connection. Use this at your own risk.
-However people have been using custom rich presence for past 4-5 years and there's is still no case of account getting terminated.
-
-
-<a href="https://github.com/Gay-Furries/Kizzy-Continued/releases/latest">
-<img src="https://img.shields.io/badge/GitHub-181717?logo=github&logoColor=white"
-     alt="Download from GitHub"
-     height="60">
-</a>
-
-
-
-
-## Screenshots
-<div>
-<img width="30%" alt="Slice 1" src="https://user-images.githubusercontent.com/68665948/207300844-a6177a86-250b-4d2e-b21b-b6bdb431a414.png">
-<img width="30%" alt="Slice 2" src="https://user-images.githubusercontent.com/68665948/207301097-f83b31d0-26f7-4e1e-8e77-bd16bfdd0eda.png">
-<img width="30%" alt="Slice 3" src="https://user-images.githubusercontent.com/68665948/207301272-9e40dae9-9fd5-4c41-894f-0d5da1ccbe1e.png">
-<img width="30%" alt="Slice 4" src="https://user-images.githubusercontent.com/68665948/207301298-e82d934d-4ca2-4d52-ae21-9d54cf66e353.png">
-<img width="30%" alt="Slice 5" src="https://user-images.githubusercontent.com/68665948/207301309-f4a23b58-c687-44c4-8506-695ed5c0ff5d.png">
-<img width="30%" alt="Slice 6" src="https://user-images.githubusercontent.com/68665948/207301334-f923ac6e-9d75-4280-a820-e5397fcf0d5a.png">
-</div>
-
-
-
+[![Android 8.1+](https://img.shields.io/badge/Android-8.1%2B-5b5ef7?logo=android&logoColor=white)](https://developer.android.com/about/versions/oreo)
+[![GitHub release](https://img.shields.io/github/v/release/Gay-Furries/Kizzy-Continued?color=5b5ef7)](https://github.com/Gay-Furries/Kizzy-Continued/releases)
+[![Discord](https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/24gfnr6X8C)
 
 ## Features
 
+- **Media presence:** show supported media titles, artists, artwork, and playback information.
+- **App presence:** display the app you're currently using.
+- **Experimental presence:** combine supported app and media information with configurable templates.
+- **Custom presence:** set your own activity details, images, buttons, and timestamps; save configurations for later.
+- **More options:** console presence, customizable appearance, translations, and background operation.
 
-- [x] Clickable buttons
-- [x] Detects current Running app
-- [x] Detects Current Playing media
-- [x] Optional timestamps
-- [x] Custom Status
-- [x] Save/Load presence configs
-- [x] Material You theme
-- [x] Translations
-- [x] Easy [Setup](https://kizzydocs.vercel.app/quickstart/post_install) 
-- [x] 300+ Predefined presets
-- [x] Create custom configs with your own images and links
-- [x] Preview RPC in the app itself
-- [x] Runs in background even when screen is off
-- [x] Gif support
-- [x] External Url support (meaning you can give a url which points to an image on the web and discord will show it!)
-- [x] Use Images from Gallery
+What appears on Discord depends on the information provided by the source app and the activity fields supported by Discord. Media and app detection require the corresponding Android permissions.
 
+## Requirements
 
-## Getting Started
-Read the Setup Guide from
-[![DOCS](https://kizzydocs.vercel.app/api/og?title=Kizzy+Docs)](https://kizzydocs.vercel.app)
+- Android 8.1 (API 27) or newer.
+- An internet connection and a Discord account.
+- Notification access for media detection, and usage access for app detection when using those features.
 
+## Install and set up
 
+1. Download an APK from [GitHub Releases](https://github.com/Gay-Furries/Kizzy-Continued/releases) when a release is available, and install it on your Android device.
+2. Open Kizzy Continued. On first launch, the app downloads the Discord Social SDK library for the device's architecture.
+3. Sign in to Discord through the browser authorization flow.
+4. Grant the permissions needed for the presence modes you want to use, then start an activity from the app.
 
+The app checks this repository for published releases. If no release has been published yet, there will be no update to download.
 
-## Build
-For building the app locally
-> Prerequisites:
-- Android Studio
-- Familiarity with Gradle, Kotlin, Jetpack Compose
+## Build from source
 
-> Clone the project
-```console
-git clone https://github.com/dead8309/Kizzy.git
+The project uses Kotlin, Jetpack Compose, Gradle, and native Android tooling for the Discord SDK bridge. Install Android Studio with the Android SDK, NDK, and CMake, and use JDK 17.
+
+```sh
+git clone https://github.com/Gay-Furries/Kizzy-Continued.git
+cd Kizzy-Continued
+./gradlew :app:assembleDebug
 ```
-> Building
-- Open Android Studio
-- Import the project
-- Click on Build and Run
 
-## Translate
-See [Contribute for Translation](https://github.com/dead8309/Kizzy/issues/2#issue-1370365856)
+The debug APK is generated under `app/build/outputs/apk/debug/`. The repository's **Build Debug Apk** GitHub Actions workflow can also produce a debug APK artifact.
+
+## Community and contributions
+
+- Join the [Discord server](https://discord.gg/24gfnr6X8C).
+- Report bugs or suggest changes through [GitHub Issues](https://github.com/Gay-Furries/Kizzy-Continued/issues).
+- Translations are stored in the Android resource folders under `common/resources/src/main/res/`.
 
 ## Credits
-✨ [Read You](https://github.com/Ashinch/ReadYou) and [Seal](https://github.com/JunkFood02/Seal) for Ui Components
 
-✨ [Material Color Utilities](https://github.com/material-foundation/material-color-utilities)
+Kizzy Continued is based on [Kizzy](https://github.com/dead8309/Kizzy). Thanks to its original developers and contributors, and to the projects credited by Kizzy:
 
-✨ [Rich-Presence-U](https://github.com/ninstar/Rich-Presence-U) for Nintendo and Wii U games data
+- [Read You](https://github.com/Ashinch/ReadYou) and [Seal](https://github.com/JunkFood02/Seal), for UI components.
+- [Material Color Utilities](https://github.com/material-foundation/material-color-utilities) and [Monet](https://github.com/Kyant0/Monet), for color and theming utilities.
+- [Rich-Presence-U](https://github.com/ninstar/Rich-Presence-U) and [Xbox-Rich-Presence-Discord](https://github.com/MrCoolAndroid/Xbox-Rich-Presence-Discord), for game data.
+- [Logra](https://github.com/wingio/Logra), for the logs UI.
 
-✨ [Logra](https://github.com/wingio/Logra) for logs ui
+## License
 
-✨ [Xbox-Rich-Presence-Discord](https://github.com/MrCoolAndroid/Xbox-Rich-Presence-Discord) for Xbox games data
-
-✨ [Monet](https://github.com/Kyant0/Monet) for Material3 palettes
-
-## Licence 
-**Kizzy** is an open source project under the GNU GPL 3.0 Open Source License ①, which allows you to use, reference, and modify the source code of **Kizzy** for free, but does not allow the modified and derived code to be distributed and sold as closed-source commercial software. For details, please see the full GNU GPL 3.0 Open Source License ②.
-
-See [Terms Of Service](https://github.com/dead8309/Kizzy/blob/2bd547217688d91e5ee12a294faed477e9d4fa08/TERMS_OF_SERVICE.md) for more info
-
-<!-- GitAds-Verify: NL8NC5HUT8U5FABBUO26JCE583GNYS6M -->
+See the [GNU General Public License v3.0](License) and the project's [Terms of Service](TERMS_OF_SERVICE.md).
